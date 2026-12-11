@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "notelens"
+version = "1.0.0"
+description = "OpenCV-based lecture-note photo quality checker"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+license = {text = "MIT"}
+authors = [{name = "NoteLens contributors"}]
+dependencies = [
+  "streamlit==1.41.1",
+  "opencv-python-headless==4.10.0.84",
+  "numpy==2.1.3",
+  "pandas==2.2.3",
+]
+
+[project.scripts]
+notelens = "notelens.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["notelens*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
