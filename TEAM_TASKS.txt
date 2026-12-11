@@ -1,0 +1,21 @@
+[팀 작업 분담 - 실제 수행 후 본인 계정으로 커밋]
+
+김준우 (팀장, kjw0827)
+- 전체 프로젝트 통합 및 최종 검토
+- 핵심 분석 기능과 Streamlit 앱 개선
+- main 브랜치 병합 및 제출 준비
+
+김진성 (read382)
+- tests/test_analyzer.py에 입력/임계값 관련 테스트 1건 추가
+- 테스트 실행 결과 확인
+
+기주원 (jaykey065)
+- README.md의 Python 3.12 설치 및 실행 절차 검토
+- 직접 따라 해 본 뒤 불명확한 설명을 수정
+
+김호준 (hatty00)
+- examples/sample_note.png를 CLI로 실행
+- JSON 또는 CSV 결과 파일 생성 및 출력 결과 확인
+- docs/CLI_TEST.md에 실행 결과 기록
+
+중요: 각 팀원이 실제로 맡은 검증/수정 작업을 직접 수행한 뒤, 본인 GitHub 계정으로 branch/commit/Pull Request를 생성해야 합니다. 다른 사람이 대신 만든 커밋을 본인 기여처럼 표시하지 않습니다.

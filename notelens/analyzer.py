@@ -38,7 +38,7 @@ class AnalysisConfig:
 
 @dataclass(frozen=True)
 class ImageAnalysis:
-    """Measured image properties and the resulting readability assessment."""
+    """Measured image properties, component scores, and quality assessment."""
 
     filename: str
     width: int
@@ -46,6 +46,10 @@ class ImageAnalysis:
     brightness: float
     contrast: float
     sharpness: float
+    sharpness_score: float
+    brightness_score: float
+    contrast_score: float
+    resolution_score: float
     score: float
     status: str
     issues: tuple[str, ...]
@@ -54,7 +58,11 @@ class ImageAnalysis:
     def to_dict(self) -> dict[str, Any]:
         result = asdict(self)
         result["issues"] = "; ".join(self.issues) if self.issues else "없음"
-        result["recommendations"] = " / ".join(self.recommendations) if self.recommendations else "현재 기준에서 뚜렷한 개선 항목이 없습니다."
+        result["recommendations"] = (
+            " / ".join(self.recommendations)
+            if self.recommendations
+            else "현재 기준에서 뚜렷한 개선 항목이 없습니다."
+        )
         return result
 
 
@@ -71,7 +79,10 @@ def decode_image(image_bytes: bytes, filename: str = "uploaded_image") -> np.nda
     image = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
     if image is None:
         suffix = Path(filename).suffix.lower()
-        raise ValueError(f"이미지를 읽을 수 없습니다. JPG 또는 PNG 파일인지 확인하세요. (확장자: {suffix or '없음'})")
+        raise ValueError(
+            "이미지를 읽을 수 없습니다. JPG 또는 PNG 파일인지 확인하세요. "
+            f"(확장자: {suffix or '없음'})"
+        )
     return image
 
 
@@ -80,12 +91,11 @@ def analyze_image(
     filename: str = "image",
     config: AnalysisConfig | None = None,
 ) -> ImageAnalysis:
-    """Calculate image metrics and return practical photo-taking suggestions.
+    """Measure image metrics and return practical photo-taking suggestions.
 
     Sharpness is measured with the variance of the Laplacian. Brightness is the
     mean grayscale value, and contrast is the grayscale standard deviation.
-    The score is a simple weighted indicator and should be interpreted as a
-    guide rather than an objective readability measurement.
+    The total score is a weighted indicator, not a learned probability.
     """
     cfg = config or AnalysisConfig()
     cfg.validate()
@@ -125,25 +135,29 @@ def analyze_image(
         issues.append("해상도 낮음")
         recommendations.append(f"가능하면 {cfg.min_width}×{cfg.min_height} 픽셀 이상으로 촬영하세요.")
 
-    # Each component is normalized to 0–100. The score is intentionally
-    # interpretable; it is not a learned confidence probability.
-    sharp_score = min(100.0, (sharpness / max(cfg.min_sharpness * 3.0, 1.0)) * 100.0)
+    # Each component is normalized to 0–100. The total retains the original
+    # weights so existing project behavior remains consistent.
+    sharpness_score = min(100.0, (sharpness / max(cfg.min_sharpness * 3.0, 1.0)) * 100.0)
     brightness_score = 100.0 if cfg.min_brightness <= brightness <= cfg.max_brightness else max(
         0.0,
-        100.0 - min(abs(brightness - min(max(brightness, cfg.min_brightness), cfg.max_brightness)) * 2.0, 100.0),
+        100.0 - min(
+            abs(brightness - min(max(brightness, cfg.min_brightness), cfg.max_brightness)) * 2.0,
+            100.0,
+        ),
     )
     contrast_score = min(100.0, (contrast / max(cfg.min_contrast * 2.0, 1.0)) * 100.0)
     resolution_ratio = min(width / cfg.min_width, height / cfg.min_height)
     resolution_score = min(100.0, resolution_ratio * 100.0)
+
     score = round(
-        0.45 * sharp_score
+        0.45 * sharpness_score
         + 0.20 * brightness_score
         + 0.20 * contrast_score
         + 0.15 * resolution_score,
         1,
     )
-
     status = "양호" if not issues else "확인 필요"
+
     return ImageAnalysis(
         filename=Path(filename).name,
         width=int(width),
@@ -151,6 +165,10 @@ def analyze_image(
         brightness=round(brightness, 1),
         contrast=round(contrast, 1),
         sharpness=round(sharpness, 1),
+        sharpness_score=round(sharpness_score, 1),
+        brightness_score=round(brightness_score, 1),
+        contrast_score=round(contrast_score, 1),
+        resolution_score=round(resolution_score, 1),
         score=score,
         status=status,
         issues=tuple(issues),
