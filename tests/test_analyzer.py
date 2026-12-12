@@ -132,3 +132,9 @@ def test_to_dict_has_readable_issue_and_recommendation_fields() -> None:
     assert "너무 어두움" in payload["issues"]
     assert isinstance(payload["recommendations"], str)
     assert payload["recommendations"]
+
+def test_zero_min_width_threshold_is_rejected() -> None:
+    config = AnalysisConfig(min_width=0)
+
+    with pytest.raises(ValueError, match="minimum image dimensions"):
+        analyze_image(make_test_image(), config=config)
